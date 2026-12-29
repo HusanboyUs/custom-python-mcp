@@ -1,5 +1,15 @@
 from fastmcp import FastMCP
+from fastmcp.tools import ToolResult
 from fastmcp.experimental.transforms.code_mode import CodeMode
+
+# for generative UI
+from prefab_ui.components import Column, Row, Heading, Text, Badge, Card, CardContent, Muted
+from prefab_ui.components.charts import BarChart, ChartSeries
+from prefab_ui.app import PrefabApp
+from fastmcp.apps import AppConfig, ResourceCSP
+
+
+# custom modules
 from clients import database_client
 
 
@@ -9,23 +19,65 @@ mcp = FastMCP(
     description= "Manage my Todo items by operating CRUD operations",
 )
 
-@mcp.tool(name="list-todos")
-def list_todos():
+@mcp.tool(name="list_todos", app=True)
+def list_todos() -> ToolResult:
     """
-    Lists all todo items from the database
+    List all todos from database and show them in a UI
     """
-    response = database_client.execute_query("SELECT * FROM todos")
-    return response
+    todos = database_client.execute_query("SELECT * FROM todos")
+    done_count = sum(todo["is_done"] for todo in todos)
+
+    with PrefabApp(title="Todos", css_class="p-6") as app:
+        with Column(gap=4):
+            with Row(gap=2, align="center", justify="between"):
+                Heading("Todos", level=2)
+                Badge(f"{done_count} of {len(todos)} done", variant="secondary")
+
+            if not todos:
+                Muted("No todos yet")
+
+            for todo in todos:
+                with Card(css_class="p-4"):
+                    with Row(gap=4, align="center", justify="between"):
+                        with Column(gap=1):
+                            Text(todo["title"], bold=True, strikethrough=bool(todo["is_done"]))
+                            if todo["description"]:
+                                Muted(todo["description"])
+                            Muted(f"#{todo['todo_id']} · {todo['created_at']} UTC")
+                        if todo["is_done"]:
+                            Badge("Done", variant="success")
+                        else:
+                            Badge("To do", variant="outline")
+
+    return ToolResult(content=todos or "No todos yet", structured_content=app)
 
 
-@mcp.tool(name="get-todo")
-def get_todo(todo_id:int):
+@mcp.tool(name="get_todo", app=True)
+def get_todo(todo_id: int) -> ToolResult:
     """
-    Returns todo item from the database by given todo id (todo_id)
+    Get a todo from database by given todo id (todo_id) and show it in a UI
+    """
+    todos = database_client.execute_query("SELECT * FROM todos WHERE todo_id = ?", (todo_id,))
+    not_found = f"No todo with id {todo_id}"
 
-    """
-    response = database_client.execute_query("SELECT * FROM todos WHERE todo_id = ?", (todo_id,))
-    return response
+    with PrefabApp(title="Todo", css_class="p-6") as app:
+        if not todos:
+            Muted(not_found)
+
+        for todo in todos:
+            with Card(css_class="p-4"):
+                with Row(gap=4, align="center", justify="between"):
+                    with Column(gap=1):
+                        Heading(todo["title"], level=2)
+                        if todo["description"]:
+                            Text(todo["description"])
+                        Muted(f"#{todo['todo_id']} · {todo['created_at']} UTC")
+                    if todo["is_done"]:
+                        Badge("Done", variant="success")
+                    else:
+                        Badge("To do", variant="outline")
+
+    return ToolResult(content=todos or not_found, structured_content=app)
 
 
 @mcp.tool(name="add-todo")
