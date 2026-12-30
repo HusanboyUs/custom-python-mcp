@@ -1,5 +1,7 @@
+import os
 from fastmcp import FastMCP
 from fastmcp.experimental.transforms.code_mode import CodeMode
+from fastmcp.server.auth import require_scopes
 from clients import database_client
 
 
@@ -9,6 +11,7 @@ mcp = FastMCP(
     name="TodoMcp",
     description= "Manage my Todo items by operating CRUD operations",
 )
+
 
 @mcp.tool(name="list-todos")
 def list_todos():
@@ -63,7 +66,7 @@ def edit_todo(todo_id:int, is_done:bool) -> bool:
         return False    
 
 
-@mcp.tool(name="clean-database")
+@mcp.tool(name="clean-database", auth=require_scopes("admin"))
 def clean_database() -> bool:
     """
     Cleans the todos database table by removing all data
