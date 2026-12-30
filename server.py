@@ -1,9 +1,17 @@
-import os
 from fastmcp import FastMCP
 from fastmcp.experimental.transforms.code_mode import CodeMode
 from fastmcp.server.auth import require_scopes
+from fastmcp.server.auth import AuthContext
+from fastmcp.server.dependencies import get_http_headers
+
+
 from clients import database_client
 
+
+def horizon_admin(ctx: AuthContext) -> bool:
+    """Allow only callers with the admin role on this Horizon server"""
+    roles = get_http_headers().get("horizon-server-roles", "")
+    return "admin" in [role.strip() for role in roles.split(",")]
 
 database_client.create_table()
 
@@ -66,7 +74,7 @@ def edit_todo(todo_id:int, is_done:bool) -> bool:
         return False    
 
 
-@mcp.tool(name="clean-database", auth=require_scopes("admin"))
+@mcp.tool(name="clean-database", auth=horizon_admin)
 def clean_database() -> bool:
     """
     Cleans the todos database table by removing all data
