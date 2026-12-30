@@ -1,2 +1,2 @@
-fastmcp==4.2.12
 fastmcp[apps]==4.2.12
+turso_serverless==0.1.0
