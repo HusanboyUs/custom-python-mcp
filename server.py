@@ -3,6 +3,7 @@ from fastmcp.experimental.transforms.code_mode import CodeMode
 from clients import database_client
 
 
+database_client.create_table()
 
 mcp = FastMCP(
     name="TodoMcp",
@@ -89,5 +90,4 @@ def analyze_todos():
 
 
 if __name__ == "__main__":
-    database_client.create_table()
     mcp.run()

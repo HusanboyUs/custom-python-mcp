@@ -1,1 +1,2 @@
 fastmcp==4.2.12
+fastmcp[apps]==4.2.12
